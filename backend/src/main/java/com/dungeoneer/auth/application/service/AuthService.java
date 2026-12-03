@@ -104,6 +104,16 @@ public class AuthService implements RegisterUserUseCase, LoginUserUseCase, GetPr
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Optional<UserProfileDto> getProfileByUserId(UUID userId) {
+        if (userId == null) {
+            return Optional.empty();
+        }
+        return userRepositoryPort.findById(userId)
+                .map(UserProfileDto::fromDomain);
+    }
+
+    @Override
     @Transactional
     public AuthResponseDto addRole(UUID userId, Role role) {
         if (userId == null) {

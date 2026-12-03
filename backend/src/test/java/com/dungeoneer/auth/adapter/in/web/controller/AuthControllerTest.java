@@ -336,6 +336,8 @@ class AuthControllerTest {
         mockMvc.perform(post("/api/auth/me/roles/promote-dm")
                         .header("Authorization", "Bearer valid.bearer.token"))
                 .andExpect(status().isOk())
+                .andExpect(header().exists("Set-Cookie"))
+                .andExpect(header().string("Set-Cookie", org.hamcrest.Matchers.containsString("dungeoneer_auth_token=promoted.jwt.token")))
                 .andExpect(jsonPath("$.accessToken").value("promoted.jwt.token"))
                 .andExpect(jsonPath("$.user.roles[1]").value("DUNGEON_MASTER"));
     }
@@ -360,9 +362,41 @@ class AuthControllerTest {
         mockMvc.perform(post("/api/auth/me/roles/toggle-dm")
                         .header("Authorization", "Bearer valid.bearer.token"))
                 .andExpect(status().isOk())
+                .andExpect(header().exists("Set-Cookie"))
+                .andExpect(header().string("Set-Cookie", org.hamcrest.Matchers.containsString("dungeoneer_auth_token=demoted.jwt.token")))
                 .andExpect(jsonPath("$.accessToken").value("demoted.jwt.token"))
                 .andExpect(jsonPath("$.user.roles.length()").value(1))
                 .andExpect(jsonPath("$.user.roles[0]").value("PLAYER"));
+    }
+
+    @Test
+    @DisplayName("GET /api/auth/me resolves user profile via gateway X-User-Id header without Authorization")
+    void shouldGetProfileViaXUserIdHeader() throws Exception {
+        UUID userId = UUID.randomUUID();
+        UserProfileDto profile = new UserProfileDto(userId, "frodo@shire.com", "Frodo", LocalDate.of(1995, 9, 22), List.of(Role.PLAYER));
+
+        when(getProfileUseCase.getProfileByUserId(userId)).thenReturn(Optional.of(profile));
+
+        mockMvc.perform(get("/api/auth/me")
+                        .header("X-User-Id", userId.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("frodo@shire.com"))
+                .andExpect(jsonPath("$.nickname").value("Frodo"));
+    }
+
+    @Test
+    @DisplayName("GET /api/auth/me resolves user profile via dungeoneer_auth_token cookie without Authorization")
+    void shouldGetProfileViaAuthCookie() throws Exception {
+        UUID userId = UUID.randomUUID();
+        UserProfileDto profile = new UserProfileDto(userId, "sam@shire.com", "Samwise", LocalDate.of(1994, 4, 6), List.of(Role.PLAYER));
+
+        when(getProfileUseCase.getProfileFromToken("cookie.jwt.token")).thenReturn(Optional.of(profile));
+
+        mockMvc.perform(get("/api/auth/me")
+                        .cookie(new jakarta.servlet.http.Cookie("dungeoneer_auth_token", "cookie.jwt.token")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("sam@shire.com"))
+                .andExpect(jsonPath("$.nickname").value("Samwise"));
     }
 
     @Test

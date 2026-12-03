@@ -24,6 +24,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -33,6 +34,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.Optional;
 import java.util.UUID;
 
 @RestController
@@ -132,9 +134,24 @@ public class AuthController {
 
     @GetMapping("/me")
     public ResponseEntity<UserProfileDto> getProfile(
-            @RequestHeader(value = "Authorization", required = false) String authHeader
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
+            @RequestHeader(value = "X-User-Id", required = false) String xUserIdHeader,
+            @CookieValue(name = AUTH_COOKIE_NAME, required = false) String authCookie
     ) {
+        if (xUserIdHeader != null && !xUserIdHeader.isBlank()) {
+            try {
+                UUID userId = UUID.fromString(xUserIdHeader.trim());
+                Optional<UserProfileDto> byId = getProfileUseCase.getProfileByUserId(userId);
+                if (byId.isPresent()) {
+                    return ResponseEntity.ok(byId.get());
+                }
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
         String token = extractToken(authHeader);
+        if (token == null && authCookie != null && !authCookie.isBlank()) {
+            token = authCookie.trim();
+        }
         if (token == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
@@ -158,7 +175,10 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
         AuthResponseDto response = updateUserRolesUseCase.addRole(userId, request.role());
-        return ResponseEntity.ok(response);
+        ResponseCookie cookie = createAuthCookie(response.accessToken(), response.expiresIn());
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, cookie.toString())
+                .body(response);
     }
 
     @PostMapping("/me/roles/promote-dm")
@@ -171,7 +191,10 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
         AuthResponseDto response = selfPromoteUseCase.promoteToDungeonMaster(callerId);
-        return ResponseEntity.ok(response);
+        ResponseCookie cookie = createAuthCookie(response.accessToken(), response.expiresIn());
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, cookie.toString())
+                .body(response);
     }
 
     @PostMapping("/me/roles/toggle-dm")
@@ -184,7 +207,10 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
         AuthResponseDto response = selfPromoteUseCase.toggleDungeonMasterRole(callerId);
-        return ResponseEntity.ok(response);
+        ResponseCookie cookie = createAuthCookie(response.accessToken(), response.expiresIn());
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, cookie.toString())
+                .body(response);
     }
 
     @PutMapping("/me/avatar")
