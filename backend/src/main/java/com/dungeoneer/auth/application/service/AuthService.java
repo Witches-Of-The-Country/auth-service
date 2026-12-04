@@ -2,6 +2,7 @@ package com.dungeoneer.auth.application.service;
 
 import com.dungeoneer.auth.application.dto.AuthResponseDto;
 import com.dungeoneer.auth.application.dto.UserProfileDto;
+import com.dungeoneer.auth.application.dto.UserSummaryDto;
 import com.dungeoneer.auth.application.port.in.GetProfileUseCase;
 import com.dungeoneer.auth.application.port.in.LoginUserCommand;
 import com.dungeoneer.auth.application.port.in.LoginUserUseCase;
@@ -23,6 +24,7 @@ import com.dungeoneer.auth.domain.model.User;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -111,6 +113,25 @@ public class AuthService implements RegisterUserUseCase, LoginUserUseCase, GetPr
         }
         return userRepositoryPort.findById(userId)
                 .map(UserProfileDto::fromDomain);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<UserSummaryDto> getUserSummaries(List<UUID> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return List.of();
+        }
+        List<UUID> distinctLimited = ids.stream()
+                .filter(java.util.Objects::nonNull)
+                .distinct()
+                .limit(200)
+                .toList();
+        if (distinctLimited.isEmpty()) {
+            return List.of();
+        }
+        return userRepositoryPort.findAllByIds(distinctLimited).stream()
+                .map(UserSummaryDto::fromDomain)
+                .toList();
     }
 
     @Override

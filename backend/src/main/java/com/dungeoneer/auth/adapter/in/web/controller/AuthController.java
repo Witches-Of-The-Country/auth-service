@@ -7,6 +7,7 @@ import com.dungeoneer.auth.adapter.in.web.dto.RegisterRequest;
 import com.dungeoneer.auth.adapter.in.web.dto.UpdateAvatarRequest;
 import com.dungeoneer.auth.application.dto.AuthResponseDto;
 import com.dungeoneer.auth.application.dto.UserProfileDto;
+import com.dungeoneer.auth.application.dto.UserSummaryDto;
 import com.dungeoneer.auth.application.port.in.GetProfileUseCase;
 import com.dungeoneer.auth.application.port.in.LoginUserCommand;
 import com.dungeoneer.auth.application.port.in.LoginUserUseCase;
@@ -32,8 +33,10 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -211,6 +214,19 @@ public class AuthController {
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, cookie.toString())
                 .body(response);
+    }
+
+    @GetMapping("/users/summaries")
+    public ResponseEntity<List<UserSummaryDto>> getUserSummaries(
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
+            @RequestHeader(value = "X-User-Id", required = false) String xUserIdHeader,
+            @RequestParam(value = "ids", required = false) List<UUID> ids
+    ) {
+        UUID callerId = resolveCallerId(authHeader, xUserIdHeader);
+        if (callerId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        return ResponseEntity.ok(getProfileUseCase.getUserSummaries(ids));
     }
 
     @PutMapping("/me/avatar")

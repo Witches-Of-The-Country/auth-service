@@ -4,6 +4,7 @@ import com.dungeoneer.auth.application.port.out.UserRepositoryPort;
 import com.dungeoneer.auth.domain.model.User;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -35,6 +36,16 @@ public class UserPersistenceAdapter implements UserRepositoryPort {
     @Override
     public Optional<User> findById(UUID id) {
         return userRepository.findById(id).map(UserMapper::toDomain);
+    }
+
+    @Override
+    public List<User> findAllByIds(List<UUID> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return List.of();
+        }
+        return userRepository.findAllById(ids).stream()
+                .map(UserMapper::toDomain)
+                .toList();
     }
 
     @Override
