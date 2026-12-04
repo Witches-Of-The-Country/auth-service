@@ -1,5 +1,6 @@
 package com.dungeoneer.auth.adapter.out.persistence;
 
+import com.dungeoneer.auth.application.dto.UserSummaryDto;
 import com.dungeoneer.auth.application.port.out.UserRepositoryPort;
 import com.dungeoneer.auth.domain.model.User;
 import org.springframework.stereotype.Component;
@@ -19,7 +20,7 @@ public class UserPersistenceAdapter implements UserRepositoryPort {
 
     @Override
     public User save(User user) {
-        if (user.getId() != null) {
+        if (!user.isNew() && user.getId() != null) {
             Optional<UserJpaEntity> existing = userRepository.findById(user.getId());
             if (existing.isPresent()) {
                 UserJpaEntity entity = existing.get();
@@ -45,6 +46,16 @@ public class UserPersistenceAdapter implements UserRepositoryPort {
         }
         return userRepository.findAllById(ids).stream()
                 .map(UserMapper::toDomain)
+                .toList();
+    }
+
+    @Override
+    public List<UserSummaryDto> findSummariesByIds(List<UUID> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return List.of();
+        }
+        return userRepository.findSummariesByIdIn(ids).stream()
+                .map(p -> new UserSummaryDto(p.getId(), p.getNickname(), p.getAvatarUrl()))
                 .toList();
     }
 

@@ -6,6 +6,7 @@ import com.dungeoneer.auth.domain.model.User;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
 import com.nimbusds.jose.JWSSigner;
+import com.nimbusds.jose.JWSVerifier;
 import com.nimbusds.jose.crypto.MACSigner;
 import com.nimbusds.jose.crypto.MACVerifier;
 import com.nimbusds.jwt.JWTClaimsSet;
@@ -26,6 +27,7 @@ public class JwtTokenProviderAdapter implements TokenProviderPort {
     private final String secret;
     private final long expirationSeconds;
     private JWSSigner signer;
+    private JWSVerifier verifier;
 
     public JwtTokenProviderAdapter(
             @Value("${jwt.secret}") String secret,
@@ -41,7 +43,9 @@ public class JwtTokenProviderAdapter implements TokenProviderPort {
             throw new IllegalStateException("JWT secret must be at least 256 bits (32 bytes) long");
         }
         try {
-            this.signer = new MACSigner(secret.getBytes(StandardCharsets.UTF_8));
+            byte[] keyBytes = secret.getBytes(StandardCharsets.UTF_8);
+            this.signer = new MACSigner(keyBytes);
+            this.verifier = new MACVerifier(keyBytes);
         } catch (Exception e) {
             throw new IllegalStateException("Failed to initialize HMAC signer", e);
         }
@@ -82,7 +86,6 @@ public class JwtTokenProviderAdapter implements TokenProviderPort {
         }
         try {
             SignedJWT signedJWT = SignedJWT.parse(token);
-            MACVerifier verifier = new MACVerifier(secret.getBytes(StandardCharsets.UTF_8));
             if (!signedJWT.verify(verifier)) {
                 return Optional.empty();
             }

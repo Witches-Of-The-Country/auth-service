@@ -36,7 +36,7 @@ public final class UserMapper {
                 ? entity.getRoles().stream().map(Role::valueOf).collect(Collectors.toList())
                 : List.of(Role.PLAYER);
 
-        return new User(
+        return User.rehydrate(
                 entity.getId(),
                 entity.getEmail(),
                 entity.getNickname(),

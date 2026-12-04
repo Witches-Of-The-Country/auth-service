@@ -129,9 +129,7 @@ public class AuthService implements RegisterUserUseCase, LoginUserUseCase, GetPr
         if (distinctLimited.isEmpty()) {
             return List.of();
         }
-        return userRepositoryPort.findAllByIds(distinctLimited).stream()
-                .map(UserSummaryDto::fromDomain)
-                .toList();
+        return userRepositoryPort.findSummariesByIds(distinctLimited);
     }
 
     @Override

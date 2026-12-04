@@ -33,7 +33,7 @@ public class UserJpaEntity implements Persistable<UUID> {
     @Column(nullable = false, unique = true)
     private String email;
 
-    @Column(nullable = false)
+    @Column(nullable = false, unique = true)
     private String nickname;
 
     @Column(nullable = false)

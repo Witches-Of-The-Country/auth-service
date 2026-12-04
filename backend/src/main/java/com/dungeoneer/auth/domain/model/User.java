@@ -19,6 +19,7 @@ public class User {
     private final String passwordHash;
     private final List<Role> roles;
     private String avatarUrl;
+    private final boolean isNew;
 
     public User(UUID id, String email, String nickname, LocalDate birthdate, String passwordHash, List<Role> roles, String avatarUrl) {
         if (id == null) {
@@ -46,10 +47,29 @@ public class User {
         this.passwordHash = passwordHash;
         this.roles = new ArrayList<>(roles != null && !roles.isEmpty() ? roles : List.of(Role.PLAYER));
         this.avatarUrl = avatarUrl != null && !avatarUrl.isBlank() ? avatarUrl.trim() : null;
+        this.isNew = false;
     }
 
     public User(UUID id, String email, String nickname, LocalDate birthdate, String passwordHash, List<Role> roles) {
         this(id, email, nickname, birthdate, passwordHash, roles, null);
+    }
+
+    private User(UUID id, String email, String nickname, LocalDate birthdate, String passwordHash, List<Role> roles, String avatarUrl, boolean isNew) {
+        this.id = id;
+        this.email = email;
+        this.nickname = nickname;
+        this.birthdate = birthdate;
+        this.passwordHash = passwordHash;
+        this.roles = new ArrayList<>(roles != null && !roles.isEmpty() ? roles : List.of(Role.PLAYER));
+        this.avatarUrl = avatarUrl;
+        this.isNew = isNew;
+    }
+
+    /**
+     * Rehydrates a User from trusted persistence storage without re-running expensive input scans.
+     */
+    public static User rehydrate(UUID id, String email, String nickname, LocalDate birthdate, String passwordHash, List<Role> roles, String avatarUrl) {
+        return new User(id, email, nickname, birthdate, passwordHash, roles, avatarUrl, false);
     }
 
     private void validateAvatarUrl(String url) {
@@ -74,7 +94,12 @@ public class User {
 
     public static User createNew(String email, String nickname, LocalDate birthdate, String passwordHash, List<Role> roles) {
         List<Role> initialRoles = (roles != null && !roles.isEmpty()) ? roles : List.of(Role.PLAYER);
-        return new User(UUID.randomUUID(), email, nickname, birthdate, passwordHash, initialRoles);
+        User created = new User(UUID.randomUUID(), email, nickname, birthdate, passwordHash, initialRoles);
+        return new User(created.id, created.email, created.nickname, created.birthdate, created.passwordHash, created.roles, null, true);
+    }
+
+    public boolean isNew() {
+        return isNew;
     }
 
     public UUID getId() {

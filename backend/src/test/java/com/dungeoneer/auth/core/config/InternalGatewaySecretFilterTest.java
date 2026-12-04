@@ -89,4 +89,22 @@ class InternalGatewaySecretFilterTest {
         verify(chain).doFilter(request, response);
         assertThat(response.getStatus()).isEqualTo(200);
     }
+
+    @Test
+    @DisplayName("fails closed with 403 in prod profile when internal secret is blank")
+    void shouldFailClosedInProdWhenSecretBlank() throws ServletException, IOException {
+        org.springframework.mock.env.MockEnvironment env = new org.springframework.mock.env.MockEnvironment();
+        env.setActiveProfiles("prod");
+        InternalGatewaySecretFilter filter = new InternalGatewaySecretFilter("", env);
+
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/auth/me");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        FilterChain chain = mock(FilterChain.class);
+
+        filter.doFilterInternal(request, response, chain);
+
+        verify(chain, never()).doFilter(any(), any());
+        assertThat(response.getStatus()).isEqualTo(403);
+        assertThat(response.getContentAsString()).contains("Perimeter secret is not configured in production");
+    }
 }
